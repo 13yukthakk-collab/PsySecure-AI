@@ -1,0 +1,958 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PsySecure AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      :root {
+        --bg: #070b14;
+        --panel: rgba(12, 18, 31, 0.9);
+        --panel-strong: rgba(15, 23, 42, 0.96);
+        --line: rgba(148, 163, 184, 0.18);
+        --line-strong: rgba(148, 163, 184, 0.32);
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --green: #22c55e;
+        --cyan: #22d3ee;
+        --amber: #f59e0b;
+        --red: #ef4444;
+        --crimson: #7f1d1d;
+        --blue: #38bdf8;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+          linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
+          radial-gradient(circle at top left, rgba(34, 211, 238, 0.08), transparent 34rem),
+          radial-gradient(circle at top right, rgba(239, 68, 68, 0.07), transparent 30rem),
+          var(--bg);
+        background-size: 100% 4px, auto, auto, auto;
+        color: var(--text);
+        font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background-image: linear-gradient(rgba(255, 255, 255, 0.025) 50%, transparent 50%);
+        background-size: 100% 6px;
+        opacity: 0.22;
+        mix-blend-mode: soft-light;
+      }
+
+      .mono {
+        font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      }
+
+      .security-panel {
+        border: 1px solid var(--line);
+        background: var(--panel);
+        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.035);
+        backdrop-filter: blur(18px);
+      }
+
+      .security-panel-strong {
+        border: 1px solid var(--line-strong);
+        background: var(--panel-strong);
+        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      }
+
+      .micro-label {
+        color: var(--muted);
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .status-dot {
+        width: 0.55rem;
+        height: 0.55rem;
+        border-radius: 999px;
+        background: var(--green);
+        box-shadow: 0 0 18px rgba(34, 197, 94, 0.95);
+        animation: breathe 1.8s ease-in-out infinite;
+      }
+
+      .spinner {
+        width: 1rem;
+        height: 1rem;
+        border: 2px solid rgba(255, 255, 255, 0.28);
+        border-top-color: #fff;
+        border-radius: 999px;
+        animation: spin 0.75s linear infinite;
+      }
+
+      .agent-step {
+        color: #64748b;
+        border-color: rgba(100, 116, 139, 0.2);
+        background: rgba(15, 23, 42, 0.62);
+        transition: color 260ms ease, border-color 260ms ease, background 260ms ease, transform 260ms ease;
+      }
+
+      .agent-step .agent-dot {
+        background: #475569;
+        box-shadow: none;
+        transition: background 260ms ease, box-shadow 260ms ease;
+      }
+
+      .agent-step.active {
+        color: #e0f2fe;
+        border-color: rgba(34, 211, 238, 0.45);
+        background: rgba(8, 47, 73, 0.35);
+        transform: translateY(-1px);
+      }
+
+      .agent-step.active .agent-dot {
+        background: var(--cyan);
+        box-shadow: 0 0 16px rgba(34, 211, 238, 0.85);
+      }
+
+      .fade-in {
+        animation: fadeIn 420ms ease both;
+      }
+
+      .risk-circle {
+        --risk-color: var(--green);
+        width: 10.75rem;
+        height: 10.75rem;
+        border-radius: 999px;
+        background:
+          radial-gradient(circle at center, #0f172a 55%, transparent 56%),
+          conic-gradient(var(--risk-color) calc(var(--score-percent) * 1%), rgba(51, 65, 85, 0.8) 0);
+        box-shadow: 0 0 34px rgba(34, 197, 94, 0.12);
+      }
+
+      .risk-circle.high,
+      .risk-circle.critical {
+        animation: pulseRisk 1.8s ease-in-out infinite;
+      }
+
+      .progress-track {
+        background: rgba(51, 65, 85, 0.75);
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        width: 0%;
+        transition: width 850ms cubic-bezier(0.2, 0.75, 0.2, 1);
+      }
+
+      button,
+      input,
+      textarea {
+        transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease, transform 180ms ease;
+      }
+
+      button:not(:disabled):hover {
+        transform: translateY(-1px);
+      }
+
+      button:disabled {
+        cursor: not-allowed;
+        opacity: 0.72;
+      }
+
+      textarea:focus,
+      input:focus {
+        outline: none;
+        border-color: rgba(34, 211, 238, 0.56);
+        box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.08);
+      }
+
+      input[type="file"]::file-selector-button {
+        margin-right: 0.9rem;
+        border: 1px solid rgba(56, 189, 248, 0.28);
+        border-radius: 0.75rem;
+        background: rgba(8, 47, 73, 0.38);
+        color: #bae6fd;
+        cursor: pointer;
+        font: inherit;
+        font-weight: 800;
+        padding: 0.65rem 0.9rem;
+      }
+
+      .tag-danger {
+        border-color: rgba(248, 113, 113, 0.34);
+        background: rgba(127, 29, 29, 0.28);
+        color: #fecaca;
+      }
+
+      .tag-caution {
+        border-color: rgba(251, 191, 36, 0.36);
+        background: rgba(120, 53, 15, 0.28);
+        color: #fde68a;
+      }
+
+      .tag-blue {
+        border-color: rgba(56, 189, 248, 0.32);
+        background: rgba(8, 47, 73, 0.28);
+        color: #bae6fd;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      @keyframes breathe {
+        0%, 100% {
+          opacity: 0.68;
+          transform: scale(0.9);
+        }
+        50% {
+          opacity: 1;
+          transform: scale(1.08);
+        }
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes pulseRisk {
+        0%, 100% {
+          filter: brightness(1);
+        }
+        50% {
+          filter: brightness(1.18);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="mx-auto flex min-h-screen w-full max-w-7xl flex-col gap-6 px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
+      <header class="security-panel-strong rounded-2xl px-5 py-5 sm:px-7">
+        <div class="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+          <div>
+            <div class="mb-3 flex items-center gap-3">
+              <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-700 bg-slate-950 text-lg">🛡️</span>
+              <p class="micro-label">Agentic Content Risk Analysis</p>
+            </div>
+            <h1 class="text-3xl font-black tracking-tight text-white sm:text-5xl">PsySecure AI</h1>
+            <p class="mt-2 text-sm font-medium text-slate-300 sm:text-base">Cognitive Security for the Digital Age</p>
+          </div>
+          <div class="flex w-full items-center justify-between rounded-xl border border-emerald-400/20 bg-emerald-950/20 px-4 py-3 md:w-auto md:min-w-56">
+            <div>
+              <p class="mono text-xs font-bold text-emerald-300">SYSTEM ONLINE</p>
+              <p class="mt-1 text-xs text-slate-400">Firewall interface ready</p>
+            </div>
+            <span class="status-dot"></span>
+          </div>
+        </div>
+      </header>
+
+      <section class="security-panel rounded-2xl p-5 sm:p-7">
+        <div class="max-w-3xl">
+          <p class="text-xl font-semibold leading-snug text-slate-100 sm:text-2xl">
+            Analyze digital content for manipulation, misinformation, and persuasion risk before you trust or share it.
+          </p>
+          <div class="mt-5 flex flex-wrap gap-2">
+            <span class="rounded-full border border-red-400/25 bg-red-950/20 px-3 py-1.5 text-sm font-bold text-red-100">Manipulation Detection</span>
+            <span class="rounded-full border border-amber-400/25 bg-amber-950/20 px-3 py-1.5 text-sm font-bold text-amber-100">Misinformation Risk</span>
+            <span class="rounded-full border border-sky-400/25 bg-sky-950/20 px-3 py-1.5 text-sm font-bold text-sky-100">Neutral Reframing</span>
+            <span class="rounded-full border border-cyan-400/25 bg-cyan-950/20 px-3 py-1.5 text-sm font-bold text-cyan-100">Text + Image + Link</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="security-panel rounded-2xl p-5 sm:p-7">
+        <div class="mb-4 flex items-center justify-between gap-4">
+          <div>
+            <p class="micro-label">Multimodal Input Channel</p>
+            <h2 class="mt-1 text-xl font-bold text-white">Content to Analyze</h2>
+          </div>
+          <span class="mono hidden rounded-full border border-slate-700 bg-slate-950 px-3 py-1 text-xs text-slate-400 sm:inline-flex">POST /analyze</span>
+        </div>
+
+        <textarea
+          id="contentInput"
+          class="min-h-56 w-full resize-y rounded-xl border border-slate-700 bg-slate-950/70 p-4 text-sm leading-6 text-slate-100 placeholder:text-slate-500 sm:text-base"
+          placeholder="Paste a news article, social media post, advertisement, forwarded message, or any content you want to analyze..."
+        ></textarea>
+
+        <div class="mt-4 grid gap-4 lg:grid-cols-2">
+          <label class="block">
+            <span class="micro-label">Link to Analyze</span>
+            <input
+              id="linkInput"
+              type="url"
+              class="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950/70 p-3 text-sm text-slate-100 placeholder:text-slate-500"
+              placeholder="https://example.com/article-or-post"
+            />
+          </label>
+
+          <label class="block">
+            <span class="micro-label">Image to Analyze</span>
+            <input
+              id="imageInput"
+              type="file"
+              accept="image/png,image/jpeg,image/gif,image/webp"
+              class="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950/70 p-2 text-sm text-slate-300"
+            />
+            <span id="fileName" class="mt-2 block text-xs text-slate-500">Accepted: JPG, PNG, GIF, WEBP up to 4 MB.</span>
+          </label>
+        </div>
+
+        <div class="mt-4 flex flex-col gap-3 sm:flex-row">
+          <button
+            id="analyzeBtn"
+            class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-3 text-sm font-black tracking-wide text-white shadow-lg shadow-red-950/30 hover:bg-red-500 sm:w-auto"
+          >
+            <span id="buttonSpinner" class="spinner hidden"></span>
+            <span id="buttonText">ANALYZE CONTENT</span>
+          </button>
+          <button
+            id="clearBtn"
+            class="inline-flex w-full items-center justify-center rounded-xl border border-slate-700 bg-slate-950 px-5 py-3 text-sm font-black tracking-wide text-slate-200 hover:border-slate-500 hover:bg-slate-900 sm:w-auto"
+          >
+            CLEAR
+          </button>
+        </div>
+      </section>
+
+      <section id="errorSection" class="hidden rounded-2xl border border-red-400/30 bg-red-950/35 p-5 text-red-100 shadow-xl shadow-red-950/20">
+        <p class="mono text-xs font-bold text-red-300">ERROR</p>
+        <p class="mt-2 font-semibold">Analysis failed. Please check the server connection and try again.</p>
+      </section>
+
+      <section id="loadingSection" class="security-panel hidden rounded-2xl p-5 sm:p-7">
+        <div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <p class="micro-label">Agent Pipeline</p>
+            <h2 class="mt-1 text-2xl font-extrabold text-white">Agents analyzing content...</h2>
+          </div>
+          <div class="mono rounded-full border border-cyan-400/20 bg-cyan-950/20 px-3 py-1.5 text-xs font-bold text-cyan-200">LIVE SCAN</div>
+        </div>
+        <div id="agentPipeline" class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div class="agent-step rounded-xl border px-4 py-3" data-step>
+            <div class="flex items-center gap-3"><span class="agent-dot h-2.5 w-2.5 rounded-full"></span><span class="font-semibold">Content Intake</span><span class="ml-auto hidden text-emerald-300" data-check>✓</span></div>
+          </div>
+          <div class="agent-step rounded-xl border px-4 py-3" data-step>
+            <div class="flex items-center gap-3"><span class="agent-dot h-2.5 w-2.5 rounded-full"></span><span class="font-semibold">Sentiment Analysis</span><span class="ml-auto hidden text-emerald-300" data-check>✓</span></div>
+          </div>
+          <div class="agent-step rounded-xl border px-4 py-3" data-step>
+            <div class="flex items-center gap-3"><span class="agent-dot h-2.5 w-2.5 rounded-full"></span><span class="font-semibold">Misinformation Check</span><span class="ml-auto hidden text-emerald-300" data-check>✓</span></div>
+          </div>
+          <div class="agent-step rounded-xl border px-4 py-3" data-step>
+            <div class="flex items-center gap-3"><span class="agent-dot h-2.5 w-2.5 rounded-full"></span><span class="font-semibold">Persuasion Patterns</span><span class="ml-auto hidden text-emerald-300" data-check>✓</span></div>
+          </div>
+          <div class="agent-step rounded-xl border px-4 py-3" data-step>
+            <div class="flex items-center gap-3"><span class="agent-dot h-2.5 w-2.5 rounded-full"></span><span class="font-semibold">Context Verification</span><span class="ml-auto hidden text-emerald-300" data-check>✓</span></div>
+          </div>
+          <div class="agent-step rounded-xl border px-4 py-3" data-step>
+            <div class="flex items-center gap-3"><span class="agent-dot h-2.5 w-2.5 rounded-full"></span><span class="font-semibold">Advisory Verdict</span><span class="ml-auto hidden text-emerald-300" data-check>✓</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="resultsSection" class="hidden">
+        <div class="mb-4 flex items-center justify-between gap-4">
+          <div>
+            <p class="micro-label">Firewall Report</p>
+            <h2 class="mt-1 text-2xl font-black text-white">Analysis Results</h2>
+          </div>
+          <span id="reportTimestamp" class="mono hidden text-xs text-slate-500 sm:block">Not available</span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <article class="security-panel-strong fade-in rounded-2xl p-5 lg:col-span-4">
+            <p class="micro-label">Overall Risk Score</p>
+            <div class="mt-6 flex flex-col items-center">
+              <div id="riskCircle" class="risk-circle grid place-items-center" style="--score-percent: 0; --risk-color: var(--green);">
+                <div class="text-center">
+                  <div id="overallScore" class="text-5xl font-black text-white">0.0</div>
+                  <div class="mono mt-1 text-xs font-bold text-slate-400">/ 10</div>
+                </div>
+              </div>
+              <p id="riskLevel" class="mt-5 text-2xl font-black text-emerald-300">LOW</p>
+              <p id="verdictBadge" class="mt-3 rounded-full border border-emerald-400/30 bg-emerald-950/25 px-4 py-2 text-center text-sm font-black text-emerald-200">SAFE TO READ</p>
+            </div>
+          </article>
+
+          <article class="security-panel fade-in rounded-2xl p-5 lg:col-span-8">
+            <p class="micro-label">Individual Scores</p>
+            <div class="mt-5 space-y-5">
+              <div data-score-row="emotional_manipulation">
+                <div class="mb-2 flex items-center justify-between gap-3">
+                  <span class="font-semibold text-slate-200">Emotional Manipulation</span>
+                  <span class="mono text-sm font-bold text-slate-300" data-score-value>0.0 / 10</span>
+                </div>
+                <div class="progress-track h-3 rounded-full"><div class="progress-fill h-full rounded-full bg-emerald-500" data-score-fill></div></div>
+              </div>
+              <div data-score-row="misinformation_risk">
+                <div class="mb-2 flex items-center justify-between gap-3">
+                  <span class="font-semibold text-slate-200">Misinformation Risk</span>
+                  <span class="mono text-sm font-bold text-slate-300" data-score-value>0.0 / 10</span>
+                </div>
+                <div class="progress-track h-3 rounded-full"><div class="progress-fill h-full rounded-full bg-emerald-500" data-score-fill></div></div>
+              </div>
+              <div data-score-row="persuasion_intensity">
+                <div class="mb-2 flex items-center justify-between gap-3">
+                  <span class="font-semibold text-slate-200">Persuasion Intensity</span>
+                  <span class="mono text-sm font-bold text-slate-300" data-score-value>0.0 / 10</span>
+                </div>
+                <div class="progress-track h-3 rounded-full"><div class="progress-fill h-full rounded-full bg-emerald-500" data-score-fill></div></div>
+              </div>
+            </div>
+          </article>
+
+          <article class="security-panel fade-in rounded-2xl p-5 lg:col-span-5">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <p class="micro-label">Tactics Detected</p>
+                <h3 class="mt-1 text-xl font-bold text-white">Persuasion Signals</h3>
+              </div>
+              <span class="mono rounded-full border border-red-400/20 bg-red-950/20 px-3 py-1 text-xs text-red-200">TACTICS</span>
+            </div>
+            <div id="tacticsList" class="mt-5 space-y-3 text-sm text-slate-300">
+              No major manipulation tactics detected.
+            </div>
+          </article>
+
+          <article class="security-panel fade-in rounded-2xl border-sky-400/25 p-5 lg:col-span-12">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <p class="micro-label text-sky-300">Agent 6 Primary Output</p>
+                <h3 class="mt-1 text-2xl font-black text-white">Neutral Version</h3>
+                <p class="mt-1 text-sm text-slate-400">Main focus: how this content reads without manipulation</p>
+              </div>
+              <span id="neutralFocus" class="tag-blue rounded-full border px-3 py-1.5 text-xs font-black">Evidence-first rewrite</span>
+            </div>
+            <div id="neutralReframe" class="mt-5 rounded-xl border border-sky-400/20 bg-sky-950/20 p-5 text-lg leading-8 text-sky-50">
+              Not available
+            </div>
+          </article>
+
+          <article class="security-panel fade-in rounded-2xl p-5 lg:col-span-6">
+            <p class="micro-label">Agent 3 Claim Extraction</p>
+            <h3 class="mt-1 text-xl font-bold text-white">Factual Claims to Verify</h3>
+            <div id="misinfoParams" class="mt-5 space-y-3 text-sm text-slate-300">
+              Misinformation scoring parameters will appear here.
+            </div>
+            <div id="claimChecks" class="mt-5 space-y-3 text-sm text-slate-300">
+              No factual claims extracted.
+            </div>
+          </article>
+
+          <article class="security-panel fade-in rounded-2xl p-5 lg:col-span-6">
+            <p class="micro-label">Agent 4 Attack Selection</p>
+            <h3 class="mt-1 text-xl font-bold text-white">Why This Psychological Pattern</h3>
+            <div id="persuasionLogic" class="mt-5 space-y-3 text-sm text-slate-300">
+              Not available
+            </div>
+          </article>
+
+          <article class="security-panel fade-in rounded-2xl p-5 lg:col-span-6">
+            <p class="micro-label">Agent 2 Sentiment Analyzer</p>
+            <h3 class="mt-1 text-xl font-bold text-white">How Emotional Risk Is Scored</h3>
+            <div id="sentimentDetails" class="mt-5 space-y-3 text-sm text-slate-300">
+              Not available
+            </div>
+          </article>
+
+          <article class="security-panel fade-in rounded-2xl p-5 lg:col-span-6">
+            <p class="micro-label">Agent 5 Context Verifier</p>
+            <h3 class="mt-1 text-xl font-bold text-white">Source Credibility Trace</h3>
+            <div id="contextDetails" class="mt-5 space-y-3 text-sm text-slate-300">
+              Not available
+            </div>
+          </article>
+
+          <article class="security-panel fade-in rounded-2xl p-5 lg:col-span-12">
+            <div class="grid gap-5 lg:grid-cols-[1.4fr_0.8fr_0.8fr]">
+              <div>
+                <p class="micro-label">Summary</p>
+                <p id="summaryText" class="mt-3 max-w-4xl leading-7 text-slate-200">Not available</p>
+              </div>
+              <div class="rounded-xl border border-slate-700/70 bg-slate-950/50 p-4">
+                <p class="micro-label">Content Type</p>
+                <p id="contentType" class="mt-2 font-bold text-white">Not available</p>
+              </div>
+              <div class="rounded-xl border border-slate-700/70 bg-slate-950/50 p-4">
+                <p class="micro-label">Primary Tactic</p>
+                <p id="primaryTactic" class="mt-2 font-bold text-white">Not available</p>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const state = {
+        loadingTimers: [],
+      };
+
+      const el = (id) => document.getElementById(id);
+
+      const elements = {
+        contentInput: el("contentInput"),
+        linkInput: el("linkInput"),
+        imageInput: el("imageInput"),
+        fileName: el("fileName"),
+        analyzeBtn: el("analyzeBtn"),
+        clearBtn: el("clearBtn"),
+        buttonText: el("buttonText"),
+        buttonSpinner: el("buttonSpinner"),
+        errorSection: el("errorSection"),
+        loadingSection: el("loadingSection"),
+        resultsSection: el("resultsSection"),
+        reportTimestamp: el("reportTimestamp"),
+        riskCircle: el("riskCircle"),
+        overallScore: el("overallScore"),
+        riskLevel: el("riskLevel"),
+        verdictBadge: el("verdictBadge"),
+        tacticsList: el("tacticsList"),
+        neutralReframe: el("neutralReframe"),
+        neutralFocus: el("neutralFocus"),
+        misinfoParams: el("misinfoParams"),
+        claimChecks: el("claimChecks"),
+        persuasionLogic: el("persuasionLogic"),
+        sentimentDetails: el("sentimentDetails"),
+        contextDetails: el("contextDetails"),
+        summaryText: el("summaryText"),
+        contentType: el("contentType"),
+        primaryTactic: el("primaryTactic"),
+      };
+
+      const fallback = "Not available";
+
+      function safeText(value, defaultValue = fallback) {
+        if (value === null || value === undefined || value === "") return defaultValue;
+        if (Array.isArray(value)) return value.length ? value.join(", ") : defaultValue;
+        if (typeof value === "object") return JSON.stringify(value);
+        return String(value);
+      }
+
+      function escapeHtml(value) {
+        return safeText(value, "")
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+      }
+
+      function toNumber(value, defaultValue = 0) {
+        const parsed = Number(value);
+        return Number.isFinite(parsed) ? Math.max(0, Math.min(10, parsed)) : defaultValue;
+      }
+
+      function normalizeRiskLevel(value, score) {
+        const level = safeText(value, "").toUpperCase();
+        if (["LOW", "MEDIUM", "HIGH", "CRITICAL"].includes(level)) return level;
+        if (score >= 9) return "CRITICAL";
+        if (score >= 7) return "HIGH";
+        if (score >= 4) return "MEDIUM";
+        return "LOW";
+      }
+
+      function colorForScore(score) {
+        if (score >= 9) return { name: "critical", css: "var(--crimson)", bar: "bg-red-950", text: "text-red-200", badge: "border-red-950/80 bg-red-950/50 text-red-100" };
+        if (score >= 7) return { name: "high", css: "var(--red)", bar: "bg-red-500", text: "text-red-300", badge: "border-red-400/30 bg-red-950/30 text-red-100" };
+        if (score >= 4) return { name: "medium", css: "var(--amber)", bar: "bg-amber-500", text: "text-amber-300", badge: "border-amber-400/30 bg-amber-950/30 text-amber-100" };
+        return { name: "low", css: "var(--green)", bar: "bg-emerald-500", text: "text-emerald-300", badge: "border-emerald-400/30 bg-emerald-950/25 text-emerald-200" };
+      }
+
+      function verdictForRisk(level, givenVerdict) {
+        if (givenVerdict) return String(givenVerdict).toUpperCase();
+        return {
+          LOW: "SAFE TO READ",
+          MEDIUM: "USE CAUTION",
+          HIGH: "DO NOT SHARE",
+          CRITICAL: "DANGEROUS MISINFORMATION",
+        }[level] || "USE CAUTION";
+      }
+
+      function getFinalPayload(data) {
+        return data?.final && typeof data.final === "object" ? data.final : data || {};
+      }
+
+      function normalizeApiData(data) {
+        const final = getFinalPayload(data);
+        const sentiment = data?.sentiment || {};
+        const misinfo = data?.misinfo || {};
+        const persuasion = data?.persuasion || {};
+        const intake = data?.intake || {};
+        const context = data?.context || {};
+
+        const emotional = toNumber(data?.scores?.emotional_manipulation ?? final?.scores?.emotional_manipulation ?? sentiment?.emotional_score);
+        const misinformation = toNumber(data?.scores?.misinformation_risk ?? final?.scores?.misinformation_risk ?? misinfo?.credibility_score ?? context?.credibility_score);
+        const persuasionScore = toNumber(data?.scores?.persuasion_intensity ?? final?.scores?.persuasion_intensity ?? persuasion?.manipulation_score);
+        const overall = toNumber(data?.overall_risk_score ?? final?.overall_risk_score ?? ((emotional + misinformation + persuasionScore) / 3));
+        const level = normalizeRiskLevel(data?.risk_level ?? final?.risk_level, overall);
+
+        const rawTactics = data?.tactics_detected ?? final?.tactics_detected ?? final?.all_tactics ?? persuasion?.tactics ?? [];
+        const tactics = Array.isArray(rawTactics) ? rawTactics : [];
+        const claimChecks = data?.claim_checks ?? final?.claim_checks ?? misinfo?.claim_checks ?? misinfo?.claims_found ?? [];
+        const misinfoParams = data?.misinformation_parameters ?? final?.misinformation_parameters ?? misinfo?.misinformation_parameters ?? [];
+
+        return {
+          overall_risk_score: overall,
+          risk_level: level,
+          verdict: verdictForRisk(level, data?.verdict ?? final?.verdict),
+          scores: {
+            emotional_manipulation: emotional,
+            misinformation_risk: misinformation,
+            persuasion_intensity: persuasionScore,
+          },
+          tactics_detected: tactics,
+          claim_checks: Array.isArray(claimChecks) ? claimChecks : [],
+          misinformation_parameters: Array.isArray(misinfoParams) ? misinfoParams : [],
+          neutral_reframe: data?.neutral_reframe ?? final?.neutral_reframe,
+          neutral_reframe_focus: data?.neutral_reframe_focus ?? final?.neutral_reframe_focus,
+          summary: data?.summary ?? final?.summary,
+          content_type: data?.content_type ?? final?.content_type ?? intake?.content_type,
+          primary_tactic: data?.primary_tactic ?? final?.primary_tactic ?? persuasion?.primary_tactic,
+          sentiment,
+          persuasion,
+          context,
+          input: data?.input || {},
+        };
+      }
+
+      function resetLoadingSteps() {
+        state.loadingTimers.forEach((timer) => clearTimeout(timer));
+        state.loadingTimers = [];
+        document.querySelectorAll("[data-step]").forEach((step) => {
+          step.classList.remove("active");
+          const check = step.querySelector("[data-check]");
+          if (check) check.classList.add("hidden");
+        });
+      }
+
+      function startLoadingSteps() {
+        resetLoadingSteps();
+        document.querySelectorAll("[data-step]").forEach((step, index) => {
+          const timer = setTimeout(() => {
+            step.classList.add("active");
+            const check = step.querySelector("[data-check]");
+            if (check) check.classList.remove("hidden");
+          }, index * 500);
+          state.loadingTimers.push(timer);
+        });
+      }
+
+      function setLoading(isLoading) {
+        elements.analyzeBtn.disabled = isLoading;
+        elements.buttonText.textContent = isLoading ? "Analyzing..." : "ANALYZE CONTENT";
+        elements.buttonSpinner.classList.toggle("hidden", !isLoading);
+
+        if (isLoading) {
+          elements.loadingSection.classList.remove("hidden");
+          elements.loadingSection.classList.add("fade-in");
+          startLoadingSteps();
+        } else {
+          elements.loadingSection.classList.add("hidden");
+          resetLoadingSteps();
+        }
+      }
+
+      function setError(show) {
+        elements.errorSection.classList.toggle("hidden", !show);
+        if (show) elements.errorSection.classList.add("fade-in");
+      }
+
+      function setResultsVisible(show) {
+        elements.resultsSection.classList.toggle("hidden", !show);
+        if (show) elements.resultsSection.classList.add("fade-in");
+      }
+
+      function renderScoreRow(key, score) {
+        const row = document.querySelector(`[data-score-row="${key}"]`);
+        if (!row) return;
+        const value = row.querySelector("[data-score-value]");
+        const fill = row.querySelector("[data-score-fill]");
+        const color = colorForScore(score);
+        value.textContent = `${score.toFixed(1)} / 10`;
+        fill.className = `progress-fill h-full rounded-full ${color.bar}`;
+        fill.style.width = "0%";
+        requestAnimationFrame(() => {
+          fill.style.width = `${score * 10}%`;
+        });
+      }
+
+      function renderTactics(tactics) {
+        if (!Array.isArray(tactics) || tactics.length === 0) {
+          elements.tacticsList.innerHTML = `<div class="rounded-xl border border-slate-700 bg-slate-950/50 p-4 text-slate-400">No major manipulation tactics detected.</div>`;
+          return;
+        }
+
+        elements.tacticsList.innerHTML = tactics.map((tactic, index) => {
+          const name = typeof tactic === "string" ? tactic : tactic?.name;
+          const description = typeof tactic === "string" ? "Detected as part of the advisory agent output." : tactic?.description;
+          const why = typeof tactic === "object" ? tactic?.why_chosen : "";
+          const vector = typeof tactic === "object" ? tactic?.attack_vector : "";
+          const severity = typeof tactic === "object" ? tactic?.severity : "";
+          const tagClass = index === 0 ? "tag-danger" : "tag-caution";
+          return `
+            <div class="rounded-xl border border-slate-700/80 bg-slate-950/45 p-4">
+              <div class="mb-2 inline-flex rounded-full border px-2.5 py-1 text-xs font-black ${tagClass}">
+                ${escapeHtml(name)}
+              </div>
+              <p class="text-sm leading-6 text-slate-300">${escapeHtml(description || "No description provided.")}</p>
+              ${why ? `<p class="mt-2 text-xs leading-5 text-slate-500">${escapeHtml(why)}</p>` : ""}
+              ${(vector || severity) ? `<p class="mono mt-2 text-xs text-slate-500">${escapeHtml(vector)} ${severity ? "· " + escapeHtml(severity) : ""}</p>` : ""}
+            </div>
+          `;
+        }).join("");
+      }
+
+      function renderClaimChecks(claims) {
+        if (!Array.isArray(claims) || claims.length === 0) {
+          elements.claimChecks.innerHTML = `<div class="rounded-xl border border-slate-700 bg-slate-950/50 p-4 text-slate-400">No factual claims extracted.</div>`;
+          return;
+        }
+
+        elements.claimChecks.innerHTML = claims.map((item, index) => {
+          const claim = typeof item === "string" ? item : item?.claim;
+          const status = typeof item === "string" ? "NEEDS VERIFICATION" : item?.status;
+          const why = typeof item === "string" ? "Extracted as a factual statement." : item?.why_flagged;
+          const hint = typeof item === "string" ? "Check reliable sources before sharing." : item?.verification_hint;
+          return `
+            <div class="rounded-xl border border-amber-400/20 bg-amber-950/15 p-4">
+              <div class="mb-2 flex items-center justify-between gap-3">
+                <span class="mono text-xs font-black text-amber-200">CLAIM ${index + 1}</span>
+                <span class="rounded-full border border-amber-400/30 px-2 py-1 text-xs font-black text-amber-100">${escapeHtml(status)}</span>
+              </div>
+              <p class="font-semibold leading-6 text-slate-100">${escapeHtml(claim)}</p>
+              <p class="mt-2 text-xs leading-5 text-slate-400">${escapeHtml(why)}</p>
+              <p class="mt-2 text-xs leading-5 text-amber-100">${escapeHtml(hint)}</p>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function renderMisinfoParams(parameters, misinfo) {
+        if (!Array.isArray(parameters) || parameters.length === 0) {
+          elements.misinfoParams.innerHTML = `
+            <div class="rounded-xl border border-slate-700 bg-slate-950/50 p-4 text-slate-400">
+              Parameters: claim density, source gap, high-risk topic, certainty language, emotional amplification, extraction confidence.
+            </div>
+          `;
+          return;
+        }
+
+        const notes = Array.isArray(misinfo?.extraction_notes) && misinfo.extraction_notes.length
+          ? `<div class="rounded-xl border border-cyan-400/20 bg-cyan-950/15 p-3 text-xs text-cyan-100">${misinfo.extraction_notes.map(escapeHtml).join("<br>")}</div>`
+          : "";
+
+        elements.misinfoParams.innerHTML = `
+          <div class="rounded-xl border border-amber-400/20 bg-amber-950/15 p-4">
+            <p class="font-semibold text-amber-100">${escapeHtml(misinfo?.explanation || "Misinformation risk is calculated from multiple evidence-quality parameters.")}</p>
+          </div>
+          <div class="grid gap-2">
+            ${parameters.map((param) => `
+              <div class="rounded-xl border border-slate-700/80 bg-slate-950/45 p-3">
+                <div class="mb-2 flex items-center justify-between gap-3">
+                  <span class="font-bold text-slate-100">${escapeHtml(param?.name)}</span>
+                  <span class="mono text-xs font-black text-amber-200">${escapeHtml(param?.score)} / 10</span>
+                </div>
+                <p class="text-xs leading-5 text-slate-400">${escapeHtml(param?.reason)}</p>
+              </div>
+            `).join("")}
+          </div>
+          ${notes}
+        `;
+      }
+
+      function renderSentimentDetails(sentiment) {
+        const emotionScores = sentiment?.emotion_scores || {};
+        const scoreRows = Object.entries(emotionScores).map(([name, value]) => (
+          `<div class="flex items-center justify-between rounded-lg border border-slate-700/70 bg-slate-950/45 px-3 py-2">
+            <span class="capitalize text-slate-300">${escapeHtml(name.replaceAll("_", " "))}</span>
+            <span class="mono font-bold text-slate-100">${escapeHtml(value)} / 10</span>
+          </div>`
+        )).join("");
+
+        elements.sentimentDetails.innerHTML = `
+          <div class="rounded-xl border border-slate-700 bg-slate-950/45 p-4">
+            <p class="font-semibold text-slate-100">${escapeHtml(sentiment?.how_it_works || "Agent 2 scores emotional pressure using tone, trigger words, urgency, fear, and trust-pressure signals.")}</p>
+            <p class="mt-2 text-xs leading-5 text-slate-400">${escapeHtml(sentiment?.efficiency_note || "To make it efficient, run fast local signal extraction first and reserve cloud reasoning for ambiguous or high-risk cases.")}</p>
+          </div>
+          <div class="grid gap-2 sm:grid-cols-2">${scoreRows || `<p class="text-slate-400">No detailed emotion scores available.</p>`}</div>
+        `;
+      }
+
+      function renderPersuasionLogic(persuasion, tactics) {
+        const primary = persuasion?.primary_tactic || (Array.isArray(tactics) && tactics[0]?.name) || "Not available";
+        const selected = Array.isArray(tactics)
+          ? tactics.find((item) => (item?.name || item) === primary) || tactics[0]
+          : null;
+
+        elements.persuasionLogic.innerHTML = `
+          <div class="rounded-xl border border-red-400/20 bg-red-950/15 p-4">
+            <p class="micro-label text-red-200">Primary Psychological Attack</p>
+            <p class="mt-2 text-lg font-black text-white">${escapeHtml(primary)}</p>
+            <p class="mt-2 leading-6 text-slate-300">${escapeHtml(persuasion?.selection_logic || "Agent 4 selects the strongest tactic by combining matched language, severity, and whether the message pressures belief or action.")}</p>
+          </div>
+          <div class="rounded-xl border border-slate-700 bg-slate-950/45 p-4">
+            <p class="font-semibold text-slate-100">${escapeHtml(selected?.why_chosen || "No specific tactic trace available.")}</p>
+            <p class="mono mt-2 text-xs text-slate-500">${escapeHtml(selected?.attack_vector || "Attack vector unavailable")} ${selected?.severity ? "· " + escapeHtml(selected.severity) : ""}</p>
+          </div>
+        `;
+      }
+
+      function renderContextDetails(context, input) {
+        const factors = Array.isArray(context?.credibility_factors) ? context.credibility_factors : [];
+        const factorHtml = factors.length
+          ? factors.map((factor) => `<li class="leading-6">${escapeHtml(factor)}</li>`).join("")
+          : `<li class="leading-6">No detailed credibility factors returned.</li>`;
+
+        elements.contextDetails.innerHTML = `
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div class="rounded-xl border border-slate-700 bg-slate-950/45 p-4">
+              <p class="micro-label">Source Type</p>
+              <p class="mt-2 font-bold text-white">${escapeHtml(context?.source_type || input?.link_metadata?.platform || "Not available")}</p>
+            </div>
+            <div class="rounded-xl border border-slate-700 bg-slate-950/45 p-4">
+              <p class="micro-label">Confidence</p>
+              <p class="mt-2 font-bold text-white">${escapeHtml(context?.confidence || "LIMITED")}</p>
+            </div>
+          </div>
+          <div class="rounded-xl border border-slate-700 bg-slate-950/45 p-4">
+            <p class="font-semibold text-slate-100">${escapeHtml(context?.source_status || "Source status unavailable.")}</p>
+            <ul class="mt-3 list-disc space-y-1 pl-5 text-slate-400">${factorHtml}</ul>
+            ${input?.link_error ? `<p class="mt-3 text-xs text-amber-200">Link note: ${escapeHtml(input.link_error)}</p>` : ""}
+            ${input?.image_ocr_status ? `<p class="mt-3 text-xs text-cyan-200">Image OCR: ${escapeHtml(input.image_ocr_status)}</p>` : ""}
+          </div>
+        `;
+      }
+
+      function renderResults(data) {
+        const normalized = normalizeApiData(data);
+        const score = normalized.overall_risk_score;
+        const colors = colorForScore(score);
+
+        elements.overallScore.textContent = score.toFixed(1);
+        elements.riskCircle.style.setProperty("--score-percent", score * 10);
+        elements.riskCircle.style.setProperty("--risk-color", colors.css);
+        elements.riskCircle.className = `risk-circle grid place-items-center ${colors.name}`;
+
+        elements.riskLevel.textContent = normalized.risk_level;
+        elements.riskLevel.className = `mt-5 text-2xl font-black ${colors.text}`;
+
+        elements.verdictBadge.textContent = normalized.verdict;
+        elements.verdictBadge.className = `mt-3 rounded-full border px-4 py-2 text-center text-sm font-black ${colors.badge}`;
+
+        renderScoreRow("emotional_manipulation", normalized.scores.emotional_manipulation);
+        renderScoreRow("misinformation_risk", normalized.scores.misinformation_risk);
+        renderScoreRow("persuasion_intensity", normalized.scores.persuasion_intensity);
+        renderTactics(normalized.tactics_detected);
+        renderMisinfoParams(normalized.misinformation_parameters, normalized.misinfo);
+        renderClaimChecks(normalized.claim_checks);
+        renderSentimentDetails(normalized.sentiment);
+        renderPersuasionLogic(normalized.persuasion, normalized.tactics_detected);
+        renderContextDetails(normalized.context, normalized.input);
+
+        elements.neutralReframe.textContent = safeText(normalized.neutral_reframe);
+        elements.neutralFocus.textContent = safeText(normalized.neutral_reframe_focus, "Evidence-first rewrite");
+        elements.summaryText.textContent = safeText(normalized.summary);
+        elements.contentType.textContent = safeText(normalized.content_type);
+        elements.primaryTactic.textContent = safeText(normalized.primary_tactic);
+        elements.reportTimestamp.textContent = `REPORT ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+
+        setResultsVisible(true);
+        setTimeout(() => elements.resultsSection.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+      }
+
+      async function analyzeContent() {
+        const content = elements.contentInput.value.trim();
+        const link = elements.linkInput.value.trim();
+        const image = elements.imageInput.files[0];
+
+        if (!content && !link && !image) {
+          setError(true);
+          elements.errorSection.querySelector("p:last-child").textContent = "Paste text, add a link, or upload an image before running analysis.";
+          elements.contentInput.focus();
+          return;
+        }
+
+        if (image && image.size > 4 * 1024 * 1024) {
+          setError(true);
+          elements.errorSection.querySelector("p:last-child").textContent = "Image is too large. Upload an image smaller than 4 MB.";
+          return;
+        }
+
+        setError(false);
+        setResultsVisible(false);
+        setLoading(true);
+
+        try {
+          const formData = new FormData();
+          formData.append("content", content);
+          formData.append("link", link);
+          if (image) formData.append("image", image);
+
+          const response = await fetch("/analyze", {
+            method: "POST",
+            body: formData,
+          });
+
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(data?.message || `Request failed: ${response.status}`);
+          if (data?.error || data?.final?.error) throw new Error(data?.message || "Agent failed");
+
+          renderResults(data);
+        } catch (error) {
+          console.error(error);
+          elements.errorSection.querySelector("p:last-child").textContent = error?.message || "Analysis failed. Please check the server connection and try again.";
+          setError(true);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      function clearAll() {
+        elements.contentInput.value = "";
+        elements.linkInput.value = "";
+        elements.imageInput.value = "";
+        elements.fileName.textContent = "Accepted: JPG, PNG, GIF, WEBP up to 4 MB.";
+        setLoading(false);
+        setError(false);
+        setResultsVisible(false);
+        elements.errorSection.querySelector("p:last-child").textContent = "Analysis failed. Please check the server connection and try again.";
+      }
+
+      elements.analyzeBtn.addEventListener("click", analyzeContent);
+      elements.clearBtn.addEventListener("click", clearAll);
+      elements.imageInput.addEventListener("change", () => {
+        const image = elements.imageInput.files[0];
+        elements.fileName.textContent = image
+          ? `${image.name} · ${(image.size / 1024 / 1024).toFixed(2)} MB`
+          : "Accepted: JPG, PNG, GIF, WEBP up to 4 MB.";
+      });
+      elements.contentInput.addEventListener("keydown", (event) => {
+        if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+          analyzeContent();
+        }
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,6 @@
+anthropic
+python-dotenv
+flask
+pillow
+pytesseract
+beautifulsoup4
